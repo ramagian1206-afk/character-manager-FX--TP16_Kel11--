@@ -1,66 +1,52 @@
-# CONTRACT — Character Manager v0.7
+# Kontrak Kerja MVC — Character Manager FX (Kelompok 11)
 
-## 1. Model (milik: [Nama Model Manager])
-Package: com.unpri.charactermanager.model
+Dokumen ini menjadi acuan bersama agar lapisan **Model**, **View**, dan **Controller** dapat dikembangkan secara paralel tanpa konflik saat digabungkan ke branch `main`.
 
-| Class            | Anggota yang dipakai Controller                          |
-|------------------|----------------------------------------------------------|
-| Character        | new Character(name, type, level) -> IllegalArgumentException |
-|                  | jika nama kosong / type null / level di luar 1-99        |
-|                  | getName(), getType(), getLevel(), getHitPoints(),        |
-|                  | getAttackPower()                                         |
-| CharacterType    | enum (sama persis dengan v0.6)                           |
-| CharacterManager | boolean addCharacter(Character)  (false jika duplikat)   |
-|                  | ArrayList<Character> getAllCharacters()  (salinan)       |
-|                  | int getTotalCharacters()                                 |
-|                  | boolean isNameTaken(String)                              |
-|                  | double getAverageLevel()  (0 bila kosong)                |
+## 1. Pembagian Peran & Area Kerja
+| Peran | Anggota (Nama / NIM) | Branch | Folder / File Tanggung Jawab |
+| :--- | :--- | :--- | :--- |
+| **Model Manager** | [Nama Anggota 1 / NIM] | `feature/model` | `src/main/java/com/unpri/charactermanager/model/` (`Character.java`, `CharacterType.java`, `CharacterManager.java`, `ModelCheck.java`) |
+| **View Manager** | [Nama Anggota 2 / NIM] | `feature/view` | `src/main/resources/com/unpri/charactermanager/view/CharacterView.fxml` |
+| **Controller Manager** | [Nama Anggota 3 / NIM] | `feature/controller` | `pom.xml`, `src/main/java/com/unpri/charactermanager/CharacterManagerApp.java`, `src/main/java/com/unpri/charactermanager/controller/CharacterController.java` |
 
-Kebutuhan Controller -> method Model (hanya ini yang dipakai):
-| Kebutuhan                    | Method                                |
-|------------------------------|---------------------------------------|
-| Tolak nama dobel             | isNameTaken(name)                     |
-| Buat karakter dari input     | new Character(name, type, level)      |
-| Simpan                       | addCharacter(c)                       |
-| Gambar kartu                 | getAllCharacters() + getter Character |
-| Bar status: jumlah           | getTotalCharacters()                  |
-| Bar status: rata-rata level  | getAverageLevel()                     |
+---
 
-Aturan: model TIDAK mengimpor javafx.* maupun javax.swing.*.
-Model v0.6 tidak diubah, kecuali menambah getAverageLevel() bila belum ada.
+## 2. Kontrak Lapisan Model (`com.unpri.charactermanager.model`)
+*Aturan wajib: Tidak boleh ada `import javafx.*` atau `import javax.swing.*` di dalam package `model`.*
 
-## 2. View / FXML (milik: [Nama View Manager])
-Berkas: src/main/resources/com/unpri/charactermanager/view/CharacterView.fxml
-fx:controller = com.unpri.charactermanager.view.CharacterController
+* **`CharacterType.java` (Enum):**
+  * Nilai konstanta: `WARRIOR`, `MAGE`, `ARCHER`, `HEALER` (atau tipe karakter sesuai v0.6).
+* **`Character.java` (POJO):**
+  * Atribut & Getter/Setter: `getName()`, `setName(String)`, `getType()`, `setType(CharacterType)`, `getLevel()`, `setLevel(int)`.
+* **`CharacterManager.java` (Service / Pengelola Data):**
+  * `void addCharacter(Character character)` — menambah karakter baru (validasi nama tidak kosong & level minimal 1).
+  * `void removeCharacter(Character character)` — menghapus karakter terpilih.
+  * `List<Character> getAllCharacters()` — mengembalikan daftar seluruh karakter.
+  * `double getAverageLevel()` — menghitung rata-rata level seluruh karakter (`0.0` jika daftar kosong).
+  * `int getTotalCharacters()` — mengembalikan jumlah total karakter.
 
-| fx:id          | Tipe node  | Fungsi                                  |
-|----------------|------------|-----------------------------------------|
-| nameField      | TextField  | Input nama (onAction = #handleSave)     |
-| typeCombo      | ComboBox   | Pilihan CharacterType                   |
-| levelSpinner   | Spinner    | Input level                             |
-| messageLabel   | Label      | Pesan error / sukses                    |
-| cardsBox       | VBox       | Wadah kartu karakter                    |
-| countLabel     | Label      | Jumlah karakter                         |
-| avgLevelLabel  | Label      | Rata-rata level                         |
-| statusLabel    | Label      | Ringkasan status di bar bawah           |
-| mageOnlyCheck  | CheckBox   | Filter tampilkan hanya MAGE (fitur mini)|
+---
 
-| Tombol | onAction       |
-|--------|----------------|
-| Simpan | #handleSave    |
-| Reset  | #handleReset   |
+## 3. Kontrak Lapisan View (`CharacterView.fxml`)
+*Aturan wajib: Root layout menggunakan `BorderPane` dan terhubung ke `fx:controller="com.unpri.charactermanager.controller.CharacterController"`.*
 
-## 3. Controller (milik: [Nama Controller Manager])
-Class: com.unpri.charactermanager.view.CharacterController
+| Komponen JavaFX | `fx:id` | Keterangan |
+| :--- | :--- | :--- |
+| `TextField` | `txtName` | Input nama karakter |
+| `ComboBox<CharacterType>` | `cmbType` | Pilihan tipe/role karakter |
+| `TextField` | `txtLevel` | Input level karakter (angka) |
+| `Button` | `btnSave` | Tombol simpan (`onAction="#handleSave"`) |
+| `Button` | `btnReset` | Tombol bersihkan form (`onAction="#handleReset"`) |
+| `Button` | `btnDelete` | Tombol hapus karakter terpilih (`onAction="#handleDelete"`) |
+| `ListView<Character>` / `TableView` | `listCharacters` | Daftar kartu/baris karakter di bagian tengah |
+| `Label` | `lblStatus` | Pesan status/validasi di bagian bawah |
+| `Label` | `lblAverageLevel` | Tampilan rata-rata level karakter |
 
-| Method                           | Keterangan                                        |
-|----------------------------------|---------------------------------------------------|
-| initialize()                     | Isi typeCombo, atur Spinner                       |
-| setManager(CharacterManager)     | Dipanggil oleh CharacterManagerApp                |
-| handleSave()                     | Baca input -> Model -> refreshList()              |
-| handleReset()                    | Kosongkan input dan pesan                         |
-| refreshList()                    | Bangun ulang kartu + countLabel + avgLevelLabel   |
+---
 
-## 4. Aturan Perubahan
-- Mengubah nama fx:id / method WAJIB lewat PR yang di-approve ketiga anggota.
-- PR yang mengubah kontrak diberi label "contract".
+## 4. Kontrak Lapisan Controller (`CharacterController.java`)
+* **`@FXML public void initialize()`**: Mengisi pilihan `cmbType` dari `CharacterType.values()` dan memuat tampilan awal lewat `refreshList()`.
+* **`@FXML private void handleSave()`**: Mengambil input dari `txtName`, `cmbType`, `txtLevel`, memanggil `model.addCharacter(...)`, memperbarui tampilan, dan menampilkan status berhasil/gagal di `lblStatus`.
+* **`@FXML private void handleReset()`**: Mengosongkan `txtName`, `cmbType`, `txtLevel`, dan mereset `lblStatus`.
+* **`@FXML private void handleDelete()`**: Menghapus item yang dipilih di `listCharacters` melalui `model.removeCharacter(...)` lalu memanggil `refreshList()`.
+* **`private void refreshList()`**: Memperbarui daftar di `listCharacters` serta teks rata-rata level pada `lblAverageLevel`.
